@@ -50,10 +50,10 @@ pub enum MicroOp {
     SetBusD,
     SetBusT,
     GetBus,
-    GetLo(Reg),
-    GetHi(Reg),
-    PutLo(Reg),
-    PutHi(Reg),
+    GetLo(u8),
+    GetHi(u8),
+    PutLo(u8),
+    PutHi(u8),
     SetQ(bool),
     SetP(u8),
     SetX(u8),
@@ -269,10 +269,10 @@ pub const INSTR_CYCLE_TABLE: [Cycle; 256] = {
 
     // GLO, GHI, PLO, PHI
     const_for!(n in 0..16 => {
-        define_instr!(t, 0x80 | n, None, { 3: GetLo(R(n)) });
-        define_instr!(t, 0x90 | n, None, { 3: GetHi(R(n)) });
-        define_instr!(t, 0xa0 | n, None, { 3: PutLo(R(n)) });
-        define_instr!(t, 0xb0 | n, None, { 3: PutHi(R(n)) });
+        define_instr!(t, 0x80 | n, None, { 3: GetLo(n) });
+        define_instr!(t, 0x90 | n, None, { 3: GetHi(n) });
+        define_instr!(t, 0xa0 | n, None, { 3: PutLo(n) });
+        define_instr!(t, 0xb0 | n, None, { 3: PutHi(n) });
     });
 
     // LBxx, LSxx
@@ -366,7 +366,7 @@ mod tests {
                 assert_matches!(
                     cycle.access,
                     Write(_),
-                    "{name}: {op:?} requires Write|In access"
+                    "{name}: {op:?} requires Write access"
                 );
             }
         }
