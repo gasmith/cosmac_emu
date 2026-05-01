@@ -644,7 +644,7 @@ impl Rx {
                     None | Some(Err(TryRecvError::Empty)) => None,
                     Some(Ok(byte)) => Some(byte),
                     Some(Err(TryRecvError::Disconnected)) => {
-                        tracing::warn!("pv sender disconnected");
+                        log::warn!("pv sender disconnected");
                         self.pv_rx = None;
                         None
                     }
@@ -764,7 +764,7 @@ impl Tx {
                         match e {
                             TrySendError::Full(_) => unreachable!("cts invalid"),
                             TrySendError::Disconnected(_) => {
-                                tracing::warn!("pv receiver disconnected");
+                                log::warn!("pv receiver disconnected");
                                 self.pv_tx = None;
                             }
                         }

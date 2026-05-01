@@ -18,7 +18,6 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 flume = "0.11.1"
-tracing.workspace = true
 console = "0.16.1"
 ratatui =  "0.29.0"
 vt100 = "0.15.2"
