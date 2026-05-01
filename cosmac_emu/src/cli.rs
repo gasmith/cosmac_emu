@@ -92,7 +92,11 @@ struct CommonRunArgs {
     pub memory_size: usize,
 
     /// Clock frequency
-    #[arg(long, default_value = "4MHz", value_parser=parse_hz)]
+    ///
+    /// This is the effective clock frequency for the 1802, which would be half the frequency of an
+    /// external crystal oscillator attached to the XTAL pin. This particular value is chosen to be
+    /// a common multiple of typical baud rates.
+    #[arg(long, default_value = "1.8432MHz", value_parser=parse_hz)]
     pub clock_freq: u32,
 }
 
