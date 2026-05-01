@@ -108,6 +108,7 @@ impl State {
 }
 
 #[derive(Debug)]
+#[repr(align(64))]
 pub struct Cdp1802 {
     pub state: State,
 

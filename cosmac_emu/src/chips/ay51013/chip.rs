@@ -5,6 +5,7 @@ use crate::uart::{Parity, UartMode};
 use super::Ay51013Pins;
 
 #[derive(Debug, Default)]
+#[repr(align(64))]
 pub struct Ay51013 {
     ctrl: UartMode,
     tx: Tx,
