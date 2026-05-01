@@ -16,8 +16,7 @@ impl TimeTracker {
     }
 
     pub fn reset(&mut self) {
-        self.real = Duration::default();
-        self.emulated = Duration::default();
+        self.real = self.emulated;
     }
 
     pub fn tick(&mut self, real: Duration, emulated: Duration) {
@@ -33,5 +32,9 @@ impl TimeTracker {
                 self.reset();
             }
         }
+    }
+
+    pub fn emulated(&self) -> Duration {
+        self.emulated
     }
 }

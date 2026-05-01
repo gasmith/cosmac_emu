@@ -2,11 +2,14 @@
 
 use std::{
     collections::VecDeque,
+    fs::File,
+    path::PathBuf,
     time::{Duration, Instant},
 };
 
 use crate::{
     chips::cdp1802::{Cdp1802, Cdp1802Pins, Memory},
+    event::{Event, InputKind, RawEvent},
     instr::InstrSchema as _,
     time::TimeTracker,
     uart::{Uart, UartRxError},
@@ -33,6 +36,7 @@ pub struct Builder {
     clk_freq: u32,
     speed: Option<f64>,
     uart: Option<Box<dyn Uart>>,
+    event_log: Option<PathBuf>,
 }
 impl Default for Builder {
     fn default() -> Self {
@@ -41,9 +45,10 @@ impl Default for Builder {
             front: FrontPanel::default(),
             invert_ef: false,
             invert_q: false,
-            clk_freq: 4_000_000,
+            clk_freq: 1_843_200,
             speed: None,
             uart: None,
+            event_log: None,
         }
     }
 }
@@ -74,6 +79,10 @@ impl Builder {
         Self { uart, ..self }
     }
 
+    pub fn with_event_log(self, event_log: Option<PathBuf>) -> Self {
+        Self { event_log, ..self }
+    }
+
     pub fn build(self) -> MembershipCard {
         let mut cpu = Cdp1802::default();
         let mut cpu_pins = Cdp1802Pins::default();
@@ -84,7 +93,20 @@ impl Builder {
 
         let clock_freq_f64 = self.clk_freq as f64;
         let tick_duration = Duration::from_secs_f64(clock_freq_f64.recip());
-        let time_tracker = self.speed.map(TimeTracker::new);
+
+        let speed = match (self.speed, &self.event_log) {
+            (Some(s), _) => Some(s),
+            (None, Some(_)) => Some(1.0),
+            _ => None,
+        };
+        let time_tracker = speed.map(TimeTracker::new);
+
+        let event_log = self.event_log.map(|p| {
+            let file = File::create(&p).expect("failed to create event log");
+            csv::WriterBuilder::new()
+                .has_headers(false)
+                .from_writer(file)
+        });
 
         MembershipCard {
             now: Duration::default(),
@@ -100,6 +122,7 @@ impl Builder {
             invert_q: self.invert_q,
             last_pc: 0,
             opcode_history: VecDeque::with_capacity(OPCODE_HISTORY_LEN),
+            event_log,
         }
     }
 }
@@ -129,6 +152,7 @@ pub struct MembershipCard {
     invert_q: bool,
     last_pc: u16,
     opcode_history: VecDeque<u8>,
+    event_log: Option<csv::Writer<File>>,
 }
 impl Default for MembershipCard {
     fn default() -> Self {
@@ -246,7 +270,19 @@ impl MembershipCard {
                 uart.tick();
             }
             // Propagate UART tx pin to EF3.
-            self.cpu_pins.set_ef3(self.invert_ef ^ uart.get_tx_pin());
+            let old_ef3 = self.cpu_pins.get_ef3();
+            let new_ef3 = self.invert_ef ^ uart.get_tx_pin();
+            if old_ef3 != new_ef3 {
+                self.cpu_pins.set_ef3(new_ef3);
+                if let Some(writer) = &mut self.event_log {
+                    let timestamp = self.time_tracker.as_ref().unwrap().emulated();
+                    let event = Event::new(timestamp, InputKind::Ef3, new_ef3 as u8);
+                    writer
+                        .serialize(RawEvent::from(event))
+                        .expect("write event");
+                    writer.flush().expect("write event");
+                }
+            }
         }
 
         // Update clock, and sleep if we're too far ahead of schedule.

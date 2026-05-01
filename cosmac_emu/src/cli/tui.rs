@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::Parser;
 use color_eyre::{Result, eyre};
 
@@ -42,6 +44,10 @@ pub struct TuiArgs {
     /// Whether to invert Q.
     #[arg(long)]
     invert_q: bool,
+
+    /// Write events to a log for future replay.
+    #[arg(long)]
+    event_log: Option<PathBuf>,
 }
 
 fn parse_speed(s: &str) -> Result<f64> {
@@ -73,6 +79,7 @@ pub fn run(args: TuiArgs) -> Result<()> {
         .with_clock_freq(args.common.clock_freq)
         .with_invert_ef(args.invert_ef)
         .with_invert_q(args.invert_q)
+        .with_event_log(args.event_log)
         .with_memory(memory)
         .with_speed(args.speed)
         .with_uart(uart.into_box())

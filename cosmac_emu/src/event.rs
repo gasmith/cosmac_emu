@@ -65,7 +65,7 @@ impl FromStr for InputKind {
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-struct RawEvent<K> {
+pub struct RawEvent<K> {
     timestamp_nanos: u64,
     kind: K,
     value: u8,
