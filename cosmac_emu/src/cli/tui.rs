@@ -82,7 +82,7 @@ pub fn run(args: TuiArgs) -> Result<()> {
         .with_event_log(args.event_log)
         .with_memory(memory)
         .with_speed(args.speed)
-        .with_uart(uart.into_box())
+        .with_uart(uart.into_box(), args.uart_baud)
         .build();
     let tui = MembershipCardTui::new(mc);
     tui.run()

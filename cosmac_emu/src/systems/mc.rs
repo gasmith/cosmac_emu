@@ -15,12 +15,6 @@ use crate::{
     uart::{Uart, UartRxError},
 };
 
-/// The length of the execution opcode history, which we use for heuristics.
-///
-/// See [`MembershipCard::is_cpu_waiting_for_uart`] for more details about the value of this
-/// constant.
-const OPCODE_HISTORY_LEN: usize = 104;
-
 #[derive(Debug, Clone, Copy)]
 pub enum Status {
     UartRead,
@@ -36,6 +30,7 @@ pub struct Builder {
     clk_freq: u32,
     speed: Option<f64>,
     uart: Option<Box<dyn Uart>>,
+    uart_baud: u16,
     event_log: Option<PathBuf>,
 }
 impl Default for Builder {
@@ -48,6 +43,7 @@ impl Default for Builder {
             clk_freq: 1_843_200,
             speed: None,
             uart: None,
+            uart_baud: 0,
             event_log: None,
         }
     }
@@ -74,9 +70,13 @@ impl Builder {
         Self { speed, ..self }
     }
 
-    pub fn with_uart(self, uart: impl Into<Option<Box<dyn Uart>>>) -> Self {
+    pub fn with_uart(self, uart: impl Into<Option<Box<dyn Uart>>>, uart_baud: u16) -> Self {
         let uart = uart.into();
-        Self { uart, ..self }
+        Self {
+            uart,
+            uart_baud,
+            ..self
+        }
     }
 
     pub fn with_event_log(self, event_log: Option<PathBuf>) -> Self {
@@ -108,6 +108,15 @@ impl Builder {
                 .from_writer(file)
         });
 
+        // Given the UART baud rate and clock frequency, we can put an upper bound on the number of
+        // instructions that the device can execute without missing a start symbol.
+        let opcode_history_len = if self.uart.is_some() {
+            let count_f64 = clock_freq_f64 / (16.0 * self.uart_baud as f64);
+            count_f64.ceil() as usize
+        } else {
+            0
+        };
+
         MembershipCard {
             now: Duration::default(),
             tick_duration,
@@ -121,7 +130,7 @@ impl Builder {
             invert_ef: self.invert_ef,
             invert_q: self.invert_q,
             last_pc: 0,
-            opcode_history: VecDeque::with_capacity(OPCODE_HISTORY_LEN),
+            opcode_history: VecDeque::with_capacity(opcode_history_len),
             event_log,
         }
     }
@@ -294,7 +303,7 @@ impl MembershipCard {
 
     /// Records the current opcode, if the CPU has just entered S1.
     fn push_opcode_history(&mut self, opcode: u8) {
-        while self.opcode_history.len() + 1 >= OPCODE_HISTORY_LEN {
+        while self.opcode_history.len() == self.opcode_history.capacity() {
             self.opcode_history.pop_front();
         }
         self.opcode_history.push_back(opcode);
@@ -369,13 +378,6 @@ impl MembershipCard {
     /// lines, that doesn't necessarily mean it's in a tight loop waiting for serial data. It
     /// doesn't necessarily have to be a tight loop either. Some programs poll for rx data
     /// periodically, using spare cycles to do other work.
-    ///
-    /// Given the UART baud rate and clock frequency, we can put an upper bound on the number of
-    /// instructions that the device can execute without missing a start symbol. If, for example,
-    /// we presume the clock is 4MHz, and the baud rate is 2400. A standard S0/S1 cycle takes 16
-    /// clock cycles. 4_000_000 / (2_400 * 16) = 104 instructions. This seems like a reasonable
-    /// bound; most ROMs are written for compatibility with slower system clocks, and higher baud
-    /// rates.
     fn is_cpu_waiting_for_uart(&self) -> bool {
         if self.front_panel.clear
             || self.front_panel.wait
