@@ -18,6 +18,7 @@
 
 use std::fmt::Display;
 
+use rand::RngExt;
 use rand::distr::{Distribution, StandardUniform};
 
 use super::math;

@@ -13,7 +13,7 @@ license = "MIT"
 clap = { version = "4.5.38", features = ["derive"] }
 ctrlc = "3.4.1"
 itertools = "0.15.0"
-rand = "0.9.1"
+rand = "0.10.5"
 regex = "1.10.6"
 serde = { version = "1.0.210", features = ["derive"] }
 thiserror = "2.0.12"
