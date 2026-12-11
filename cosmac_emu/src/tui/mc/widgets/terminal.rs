@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::{collections::VecDeque, num::NonZero};
 
 use ratatui::{
     crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
@@ -80,8 +80,11 @@ pub struct TerminalWidget {
     input_buffer: VecDeque<u8>,
 }
 
+const ROWS: NonZero<u16> = NonZero::new(25).unwrap();
+const COLS: NonZero<u16> = NonZero::new(80).unwrap();
+
 fn new_term() -> Parser {
-    Parser::new(25, 80, 0)
+    Parser::new(ROWS, COLS, 0)
 }
 
 impl Default for TerminalWidget {
@@ -95,25 +98,24 @@ impl Default for TerminalWidget {
 }
 impl TerminalWidget {
     pub const fn width() -> u16 {
-        80
+        COLS.get()
     }
     pub const fn height() -> u16 {
-        25
+        ROWS.get()
     }
 
     pub fn as_text(&self) -> Text<'_> {
         let screen = self.term.screen();
         let mut lines = Vec::new();
-        let (rows, cols) = screen.size();
-        for row in 0..rows {
+        for row in 0..ROWS.get() {
             let mut spans = Vec::new();
-            for col in 0..cols {
+            for col in 0..COLS.get() {
                 if let Some(cell) = screen.cell(row, col) {
                     assert!(!cell.is_wide());
                     let ch = if cell.has_contents() {
                         cell.contents()
                     } else {
-                        " ".to_string()
+                        " "
                     };
                     let mut style = Style::default()
                         .fg(to_ratatui_color(cell.fgcolor()))
@@ -134,7 +136,7 @@ impl TerminalWidget {
 
     /// Resets the terminal.
     pub fn reset(&mut self) {
-        self.input_buffer.truncate(0);
+        self.input_buffer.clear();
         if !self.clean {
             self.term = new_term();
             self.clean = true;
