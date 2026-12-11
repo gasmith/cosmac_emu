@@ -145,7 +145,7 @@ impl InputEventLog {
         let events = read_csv(file)?;
         let expired = Vec::with_capacity(events.len());
         let mut pending: Vec<_> = events.into_iter().collect();
-        pending.sort_unstable_by(|a, b| a.timestamp.cmp(&b.timestamp));
+        pending.sort_unstable_by_key(|e| e.timestamp);
         Ok(Self {
             pending: pending.into_iter().collect(),
             expired,
@@ -195,8 +195,8 @@ impl InputEventLog {
 
     /// Moves all expired events back into the sorted pending list.
     pub fn reset(&mut self) {
-        let mut expired: Vec<_> = self.expired.drain(..).collect();
-        expired.sort_unstable_by(|a, b| a.timestamp.cmp(&b.timestamp));
+        let mut expired: Vec<_> = std::mem::take(&mut self.expired);
+        expired.sort_unstable_by_key(|e| e.timestamp);
         assert!(
             expired
                 .last()

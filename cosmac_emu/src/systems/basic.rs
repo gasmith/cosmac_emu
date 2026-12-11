@@ -109,7 +109,7 @@ impl BasicSystem {
 
     fn print_events<K: std::fmt::Debug>(&self, events: impl Iterator<Item = Event<K>>) {
         let mut events: Vec<_> = events.collect();
-        events.sort_unstable_by(|a, b| a.timestamp.cmp(&b.timestamp));
+        events.sort_unstable_by_key(|e| e.timestamp);
         for event in events {
             let tick = (event.timestamp.as_secs_f64() / self.clock_cycle_time.as_secs_f64()) as u64;
             println!("{tick:08x} {:?} {}", event.kind, event.value);

@@ -242,7 +242,7 @@ impl MembershipCard {
 
         // Update opcode history.
         if self.front_panel.clear {
-            self.opcode_history.truncate(0);
+            self.opcode_history.clear();
         } else if let Some(opcode) = self.cpu.get_exec_opcode() {
             self.push_opcode_history(opcode);
         }

@@ -50,7 +50,7 @@ pub enum Pin {
 pub struct Cdp1802Pins(pub u64);
 impl Default for Cdp1802Pins {
     fn default() -> Self {
-        Self(u64::MAX & Self::mask_all())
+        Self(Self::mask_all())
     }
 }
 impl std::fmt::Debug for Cdp1802Pins {

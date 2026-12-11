@@ -48,7 +48,7 @@ enum Pin {
 pub struct Ay51013Pins(pub u64);
 impl Default for Ay51013Pins {
     fn default() -> Self {
-        Self(u64::MAX & Self::mask_all())
+        Self(Self::mask_all())
     }
 }
 impl std::fmt::Debug for Ay51013Pins {
