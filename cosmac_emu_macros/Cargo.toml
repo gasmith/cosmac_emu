@@ -13,4 +13,4 @@ proc-macro = true
 proc-macro2 = "1.0.69"
 quote = "1.0.33"
 regex.workspace = true
-syn = "2.0.38"
+syn = "3.0.10"
